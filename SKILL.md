@@ -10,7 +10,7 @@ description: 收到微信视频号分享链接后，用 wx-downloader 下载视�
 仓库包含 `local-video-transcribe` 的源码，并将 `wx-downloader` 声明为安装依赖。完整流程需要 Apple 芯片 Mac、可用的 Metal GPU、uv 和 Chrome。在技能目录中执行以下命令，一次安装两个命令。
 
 ```sh
-uv tool install .
+uv tool install --with-executables-from wx-downloader .
 wx-downloader --version
 local-video-transcribe --help
 ```
@@ -18,7 +18,7 @@ local-video-transcribe --help
 也可以直接用仓库地址安装运行工具。
 
 ```sh
-uv tool install git+https://github.com/jaylacn/wx-downloader-skill.git
+uv tool install --with-executables-from wx-downloader git+https://github.com/jaylacn/wx-downloader-skill.git
 ```
 
 首次转写会下载 Whisper 模型，随后在本机处理音频。已有本地 MLX 模型时，可通过 `--model` 指定目录。若找不到命令，可用 `uv tool update-shell` 更新 PATH 后重新打开终端。需要 Chromium 时，运行 `uv tool run --from wx-downloader playwright install chromium`，登录时传入 `--browser chromium`。

@@ -5,18 +5,30 @@ description: 收到微信视频号分享链接后，用 wx-downloader 下载视�
 
 # wx-downloader CLI
 
-请先安装 wx-downloader CLI。若当前 PATH 找不到 `wx-downloader`，下面的命令使用 `~/.local/bin/wx-downloader`。Chrome 登录窗口提前关闭时，可用 `~/.local/bin/wx-downloader login --browser chromium` 打开配套的 Chromium。
+## 安装运行工具
 
-本 Skill 需要预先安装支持下文参数和输出格式的 `local-video-transcribe` 本地转写工具。
+仓库包含 `local-video-transcribe` 的源码，并将 `wx-downloader` 声明为安装依赖。完整流程需要 Apple 芯片 Mac、可用的 Metal GPU、uv 和 Chrome。在技能目录中执行以下命令，一次安装两个命令。
 
-本 Skill 对应独立 Python 命令 `wx-downloader`。先用 `wx-downloader --version` 和 `wx-downloader <子命令> --help` 确认命令可用；源码仓库中可改用 `uv run wx-downloader`。Skill 本身不安装 CLI。支持 Python 3.10+，可通过 `uv tool install wx-downloader` 安装。
+```sh
+uv tool install .
+wx-downloader --version
+local-video-transcribe --help
+```
+
+也可以直接用仓库地址安装运行工具。
+
+```sh
+uv tool install git+https://github.com/jaylacn/wx-downloader-skill.git
+```
+
+首次转写会下载 Whisper 模型，随后在本机处理音频。已有本地 MLX 模型时，可通过 `--model` 指定目录。若找不到命令，可用 `uv tool update-shell` 更新 PATH 后重新打开终端。需要 Chromium 时，运行 `uv tool run --from wx-downloader playwright install chromium`，登录时传入 `--browser chromium`。
 
 ## 默认流程
 
 用户单独发来 `https://weixin.qq.com/sph/...` 分享链接时，直接完成下载和本地转写。每条链接只交付一个 Markdown 逐字稿。用户明确要求下载原视频时才交付 MP4。
 
 1. 在工作区的 `work/` 下创建本次任务专用的临时目录。用 `wx-downloader download '<分享链接>' --output '<临时目录>/video' --cache-dir '<临时目录>/cache' --no-login --json` 下载。根据 JSON 结果确认成功，并用该条目的 `path` 获取视频路径。缺少登录凭据或登录失效时，按下节打开元宝登录，用户完成登录后继续下载。
-2. 运行 `~/.local/bin/local-video-transcribe '<视频路径>' --output-base '<临时目录>/transcript'`。中文使用默认语言设置，明确是其他语言时传入对应的 `--language`。本地工具会同时产生 TXT 和 SRT，均留在临时目录。如果沙箱无法访问 Metal GPU，使用环境提供的授权方式重试同一个本地转写命令。
+2. 运行 `local-video-transcribe '<视频路径>' --output-base '<临时目录>/transcript'`。中文使用默认语言设置，明确是其他语言时传入对应的 `--language`。本地工具会同时产生 TXT 和 SRT，均留在临时目录。如果沙箱无法访问 Metal GPU，使用环境提供的授权方式重试同一个本地转写命令。
 3. 从生成的 UTF-8 TXT 写出 Markdown。使用视频标题作为一级标题，保留原始分享链接和按时间排列的逐字稿，每条时间戳对应一个段落。避免把逐字稿改写成摘要。项目若提供交付目录，在该目录保存 `<视频标题>-逐字稿.md`。没有指定交付目录时保存到当前工作区。遇到同名文件时使用带分享 ID 的文件名，避免覆盖已有稿件。
 4. 检查 Markdown 存在且正文非空，然后清理本次任务临时目录中的 MP4、缓存、TXT 和 SRT。回复中仅提供 Markdown 文件链接。用户明确指定其他输出时按其要求执行。
 
